@@ -1,41 +1,39 @@
 #include <iostream>
 #include <thread>
 #include <functional>
-#include <core/MessageQueue.hpp>
+#include <core/PostBoxMQ.hpp>
 #include <cstring>
 
-void producer(MessageQueue<int>& mq)
-{
-    for(int i = 0; i < 10; i++)
-    {
-        std::cout << "Produced: " << i << std::endl;
-        mq.push(i);
+// void producer(PubSubBus<int>& bus, std::string topic)
+// {
+//     for(int i=0;i<10;i++)
+//     {
+//         bus.publish(topic, i);
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
-    }
-}
+//         std::this_thread::sleep_for(std::chrono::milliseconds(500));
+//     }
+// }
 
-void consumer(MessageQueue<int>& mq, std::string name)
-{
-    while(true)
-    {
-        int value = mq.pop();
+// void consumer(std::shared_ptr<MessageQueue<int>> queue, std::string name)
+// {
+//     while(true)
+//     {
+//         int value = queue->pop();
 
-        std::cout << name << "Consumed: " << value << std::endl;
-    }
-}
+//         std::cout << name << " received " << value << std::endl;
+//     }
+// }
 
 int main()
 {
-    MessageQueue<int> mq;
+    PostBoxMQ<int> mq;
+    mq.consumer("numbers", [](int v){
+        std::cout <<  v << " recieved" << std::endl;
+    });
 
-    std::thread p1(producer, std::ref(mq));
-    std::thread c1(consumer, std::ref(mq), "A");
-    std::thread c2(consumer, std::ref(mq), "B");
-
-    p1.join();
-    c1.join();
-    c2.join();
-
+    for(int i = 0; i < 10; i++){
+        mq.publish("numbers", i);
+        mq.publish("numbers", i+2);
+    }
     return 0;
 }
