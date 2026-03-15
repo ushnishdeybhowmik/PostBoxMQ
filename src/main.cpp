@@ -1,43 +1,43 @@
 #include <iostream>
 #include <thread>
-#include <functional>
-#include <core/PostBoxMQ.hpp>
-#include <cstring>
-
-// void producer(PubSubBus<int>& bus, std::string topic)
-// {
-//     for(int i=0;i<10;i++)
-//     {
-//         bus.publish(topic, i);
-
-//         std::this_thread::sleep_for(std::chrono::milliseconds(500));
-//     }
-// }
-
-// void consumer(std::shared_ptr<MessageQueue<int>> queue, std::string name)
-// {
-//     while(true)
-//     {
-//         int value = queue->pop();
-
-//         std::cout << name << " received " << value << std::endl;
-//     }
-// }
+#include <vector>
+#include <atomic>
+#include "core/PostBoxMQ.hpp"
 
 int main()
 {
     PostBoxMQ<int> mq;
-    std::vector<int> num_list;
 
-    mq.consumer("numbers", [&num_list](int v){
-        std::cout <<  v << " recieved" << std::endl;
-        num_list.push_back(v*2);
+    std::atomic<int> received = 0;
+
+    // 2 consumers
+    mq.consumer("numbers", [&](int v){
+        received++;
+        std::cout << "C1 received: " << v << "\n";
     });
 
-    for(int i = 0; i < 10; i++){
-        mq.publish("numbers", i);
+    mq.consumer("numbers", [&](int v){
+        received++;
+        std::cout << "C2 received: " << v << "\n";
+    });
+
+    // 4 producers
+    std::vector<std::thread> producers;
+
+    for(int p = 0; p < 4; p++)
+    {
+        producers.emplace_back([&, p]{
+            for(int i = 0; i < 100; i++)
+            {
+                mq.publish("numbers", p*1000 + i);
+            }
+        });
     }
 
+    for(auto &t : producers)
+        t.join();
+
     std::this_thread::sleep_for(std::chrono::seconds(1));
-    return 0;
+
+    std::cout << "\nTotal received: " << received << std::endl;
 }
