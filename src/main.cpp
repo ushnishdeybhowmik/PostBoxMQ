@@ -9,19 +9,14 @@ int main()
     PostBoxMQ<int> mq;
 
     std::atomic<int> received = 0;
-    // std::mutex print_lock;
+
     // 2 consumers
     mq.consumer("numbers", [&](int v){
-        // std::lock_guard<std::mutex> lock(print_lock);
-
         received++;
-        // std::cout << "C1 received: " << v << "\n";
     });
 
     mq.consumer("numbers", [&](int v){
-        // std::lock_guard<std::mutex> lock(print_lock);
         received++;
-        // std::cout << "C2 received: " << v << "\n";
     });
 
     // 4 producers
@@ -33,7 +28,6 @@ int main()
             for(int i = 0; i < 100; i++)
             {
                 mq.publish("numbers", p*1000 + i);
-                // std::this_thread::sleep_for(std::chrono::seconds(5));
             }
         });
     }
