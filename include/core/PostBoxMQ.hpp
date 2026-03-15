@@ -29,7 +29,10 @@ class PostBoxMQ {
         
         auto inner_consumer = [this, queue, callback](){
             while(running){
-                T value = queue->pop();
+                T value;
+                if(!queue->pop(value)){
+                    break;
+                }
                 callback(value);
             }
         };
@@ -44,6 +47,7 @@ class PostBoxMQ {
 
     void stop(){
         running = false;
+        bus.stop();
     }
 };
 

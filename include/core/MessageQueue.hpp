@@ -10,6 +10,7 @@ private:
     std::queue<T> q;
     std::mutex m;
     std::condition_variable cv;
+    bool stopped = false;
 
 public:
 
@@ -19,14 +20,26 @@ public:
         cv.notify_one();
     }
 
-    T pop() {
+    bool pop(T& value) {
         std::unique_lock<std::mutex> lock(m);
 
-        cv.wait(lock, [&]{ return !q.empty(); });
+        cv.wait(lock, [&]{ return !q.empty() || stopped; });
 
-        T value = q.front();
+        if(stopped && q.empty()){
+            return false;
+        }
+
+        value = q.front();
         q.pop();
 
-        return value;
+        return true;
+    }
+
+    void stop(){
+        {
+            std::lock_guard<std::mutex> lock(m);
+            stopped = true;
+        }
+        cv.notify_all();
     }
 };

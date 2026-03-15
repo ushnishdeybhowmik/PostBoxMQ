@@ -42,4 +42,12 @@ public:
             q->push(value);
         }
     }
+
+    void stop(){
+        for(auto& [topic, queues] : topics){
+            for(auto& q : queues){
+                q->stop();
+            }
+        }
+    }
 };

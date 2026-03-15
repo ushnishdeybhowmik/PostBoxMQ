@@ -27,13 +27,17 @@
 int main()
 {
     PostBoxMQ<int> mq;
-    mq.consumer("numbers", [](int v){
+    std::vector<int> num_list;
+
+    mq.consumer("numbers", [&num_list](int v){
         std::cout <<  v << " recieved" << std::endl;
+        num_list.push_back(v*2);
     });
 
     for(int i = 0; i < 10; i++){
         mq.publish("numbers", i);
-        mq.publish("numbers", i+2);
     }
+
+    std::this_thread::sleep_for(std::chrono::seconds(1));
     return 0;
 }
