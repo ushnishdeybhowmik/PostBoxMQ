@@ -49,5 +49,17 @@ class PostBoxMQ {
         running = false;
         bus.stop();
     }
+
+    void wait(){
+
+        for(auto &t : workers){
+            if(t.joinable())
+                t.join();
+        }
+    }
+
+    int getTotalConsumers(){
+        return workers.size();
+    }
 };
 
